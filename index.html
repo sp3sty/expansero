@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Expenses">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>My Expenses</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;background:#f2f2f7;color:#111;padding-bottom:100px}
+.app{max-width:680px;margin:auto;padding:calc(env(safe-area-inset-top) + 18px) 16px 20px}
+.page{display:none}.page.active{display:block}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}h1{font-size:32px;margin:0}button{border:0;font:inherit;cursor:pointer}
+.headerActions{display:flex;gap:10px}
+.add{width:44px;height:44px;border-radius:50%;background:#111;color:white;font-size:28px;line-height:44px;flex-shrink:0}
+.gear{width:44px;height:44px;border-radius:50%;background:#fff;color:#111;font-size:19px;display:grid;place-items:center;box-shadow:0 2px 10px #0000000b;flex-shrink:0}
+.card{background:#fff;border-radius:22px;padding:22px;margin-bottom:16px;box-shadow:0 2px 10px #0000000b}
+.label{color:#777;font-size:14px}.total{font-size:40px;font-weight:750;margin-top:5px}
+.stats{display:flex;gap:18px;margin-top:14px}
+.stat{flex:1}.stat .n{font-size:19px;font-weight:700}.stat .l{font-size:12px;color:#888;margin-top:2px}
+.stat.paid .n{color:#1a9e4f}.stat.unpaid .n{color:#c93f3f}
+.row2{display:flex;justify-content:space-between;padding:6px 0;font-size:15px;color:#444}
+.row2.total{font-weight:750;font-size:17px;color:#111;border-top:1px solid #eee;margin-top:6px;padding-top:12px}
+.meterWrap{margin-top:16px}
+.meterLabel{display:flex;justify-content:space-between;font-size:12px;color:#888;margin-bottom:6px}
+.meterTrack{height:10px;border-radius:5px;background:#eee;overflow:hidden}
+.meterFill{height:100%;border-radius:5px;transition:width .2s,background .2s;background:#0ca30c}
+.filters{display:flex;gap:7px;overflow:auto;margin:0 0 10px}.filters:last-of-type{margin-bottom:16px}
+.filter{background:#fff;padding:10px 14px;border-radius:18px;white-space:nowrap;font-size:14px}.filter.active{background:#111;color:#fff}
+.row{display:flex;align-items:center;gap:13px;padding:14px 0;border-bottom:1px solid #eee}.row:last-child{border-bottom:0}
+.ico{width:44px;height:44px;border-radius:14px;background:#f1f1f1;display:grid;place-items:center;font-size:21px;flex-shrink:0}
+.info{flex:1;min-width:0;cursor:pointer}.cat{font-weight:650}.note{font-size:13px;color:#888;margin-top:3px}.date{font-size:12px;color:#aaa;margin-top:3px}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.amount{font-weight:700;white-space:nowrap}
+.rowActions{display:flex;align-items:center;gap:10px}
+.toggle{width:44px;height:26px;border-radius:13px;background:#ddd;position:relative;flex-shrink:0}
+.toggle .knob{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s, background .15s}
+.toggle.on{background:#34c759}.toggle.on .knob{left:20px}
+.delete{background:none;color:#c00;font-size:13px}
+.badge{font-size:11px;padding:4px 9px;border-radius:10px;font-weight:650;white-space:nowrap}
+.badge.paid{background:#e4f8ea;color:#1a9e4f}
+.badge.soon{background:#fff2e0;color:#b6650a}
+.badge.overdue{background:#fde8e8;color:#c93f3f}
+.badge.upcoming{background:#eef0f4;color:#666}
+.link{background:none;color:#555;font-size:13px;text-decoration:underline}
+.empty{text-align:center;color:#888;padding:35px 10px}
+.banner{background:#fff2e0;color:#8a5300;border-radius:16px;padding:14px 16px;margin-bottom:16px;font-size:14px;font-weight:600}
+.banner.overdue{background:#fde8e8;color:#a12222}
+.catRow{display:flex;align-items:center;gap:10px;padding:8px 0}
+.catLabel{width:112px;font-size:13px;color:#444;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.catBarTrack{flex:1;height:10px;border-radius:5px;background:#eee;overflow:hidden}
+.catBarFill{height:100%;border-radius:5px;background:#2a78d6}
+.catValue{width:100px;text-align:right;font-size:13px;color:#111;font-weight:600;flex-shrink:0}
+.trendChart{display:flex;align-items:flex-end;gap:10px;height:170px}
+.trendCol{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}
+.trendVal{font-size:11px;font-weight:700;color:#111;margin-bottom:4px;height:14px;visibility:hidden}
+.trendVal.show{visibility:visible}
+.trendBarWrap{flex:1;display:flex;align-items:flex-end;width:100%;justify-content:center}
+.trendBar{width:60%;max-width:28px;border-radius:4px 4px 0 0;background:#9ec5f4;transition:height .2s}
+.trendBar.current{background:#2a78d6}
+.trendMonth{font-size:11px;color:#888;margin-top:6px}
+.modal{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;z-index:5}.modal.show{display:flex}
+.sheet{width:100%;background:#fff;border-radius:26px 26px 0 0;padding:22px 18px calc(env(safe-area-inset-bottom) + 22px);max-width:680px;margin:auto;max-height:85vh;overflow:auto}
+.sheet h2{margin:0 0 18px}.field{margin:12px 0}.field label{display:block;color:#777;font-size:13px;margin-bottom:6px}
+.field input,.field select{width:100%;padding:14px;border:1px solid #ddd;border-radius:13px;font-size:17px;background:#fafafa}
+.save{width:100%;padding:15px;border-radius:15px;background:#111;color:#fff;font-weight:700;margin-top:10px}
+.cancel{width:100%;padding:13px;background:transparent;color:#777}
+.fileBtn{display:block;width:100%;padding:14px;border-radius:13px;border:1px dashed #ccc;text-align:center;color:#444;background:#fafafa;font-weight:600;font-size:15px}
+.histRow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eee}
+.histRow:last-child{border-bottom:0}
+.tabbar{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e5e5e5;padding-bottom:env(safe-area-inset-bottom);z-index:4}
+.tabbar button{flex:1;padding:12px 0 10px;text-align:center;font-size:12px;color:#999;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabbar button .ti{font-size:20px}
+.tabbar button.active{color:#111;font-weight:700}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div class="page active" id="page-expenses">
+<header><h1>Expenses</h1><div class="headerActions"><button class="gear" onclick="openSettingsModal()">⚙</button><button class="add" onclick="openExpenseModal()">+</button></div></header>
+
+<div class="card overview">
+  <div class="label">This Month Overview</div>
+  <div class="row2"><span>Expenses</span><span id="ovExpenses">€0.00</span></div>
+  <div class="row2"><span>Subscriptions</span><span id="ovSubs">€0.00</span></div>
+  <div class="row2 total"><span>Combined</span><span id="ovCombined">€0.00</span></div>
+  <div class="meterWrap" id="budgetWrap" style="display:none">
+    <div class="meterLabel"><span id="budgetSpentText"></span><span id="budgetPctText"></span></div>
+    <div class="meterTrack"><div class="meterFill" id="meterFill"></div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="label" id="periodLabel">This Month</div>
+  <div class="total" id="total">€0.00</div>
+  <div class="stats">
+    <div class="stat paid"><div class="n" id="paidTotal">€0.00</div><div class="l">Paid</div></div>
+    <div class="stat unpaid"><div class="n" id="unpaidTotal">€0.00</div><div class="l">Unpaid</div></div>
+  </div>
+</div>
+
+<div class="filters" id="filters"></div>
+<div class="filters" id="statusFilters"></div>
+
+<div class="card"><div style="font-weight:700;margin-bottom:8px">Spending by Category</div><div id="catBreakdown"></div></div>
+
+<div class="card"><div style="font-weight:700;margin-bottom:4px">Expenses</div><div id="list"></div></div>
+
+<div class="card"><div style="font-weight:700;margin-bottom:4px">Last 6 Months</div><div class="trendChart" id="trendChart"></div></div>
+</div>
+
+<div class="page" id="page-subs">
+<header><h1>Subscriptions</h1><div class="headerActions"><button class="gear" onclick="openSettingsModal()">⚙</button><button class="add" onclick="openSubModal()">+</button></div></header>
+
+<div class="banner" id="renewalBanner" style="display:none"></div>
+
+<div class="card">
+  <div class="label">Monthly Total</div>
+  <div class="total" id="subTotal">€0.00</div>
+  <div class="stats">
+    <div class="stat paid"><div class="n" id="subPaidCount">0</div><div class="l">Paid this month</div></div>
+    <div class="stat unpaid"><div class="n" id="subUnpaidCount">0</div><div class="l">Not paid yet</div></div>
+  </div>
+</div>
+<div class="card"><div style="font-weight:700;margin-bottom:4px">Your Subscriptions</div><div id="subList"></div></div>
+</div>
+
+</div>
+
+<div class="tabbar">
+  <button id="tab-expenses" class="active" onclick="switchTab('expenses')"><span class="ti">💶</span>Expenses</button>
+  <button id="tab-subs" onclick="switchTab('subs')"><span class="ti">🔁</span>Subscriptions</button>
+</div>
+
+<div class="modal" id="modal">
+<div class="sheet">
+<h2 id="expenseModalTitle">New Expense</h2>
+<div class="field"><label>Amount</label><input id="amount" inputmode="decimal" placeholder="0.00 €"></div>
+<div class="field"><label>Category</label><select id="category"><option>Food</option><option>Housing</option><option>Car</option><option>Entertainment</option><option>Shopping</option><option>Bills</option><option>Other</option></select></div>
+<div class="field"><label>Note</label><input id="note" placeholder="e.g. lunch downtown"></div>
+<div class="field"><label>Status</label><select id="paidStatus"><option value="0">Unpaid</option><option value="1">Paid</option></select></div>
+<button class="save" onclick="saveExpense()">Save Expense</button>
+<button class="cancel" onclick="closeExpenseModal()">Cancel</button>
+</div></div>
+
+<div class="modal" id="subModal">
+<div class="sheet">
+<h2 id="subModalTitle">New Subscription</h2>
+<div class="field"><label>Name</label><input id="subName" placeholder="e.g. Netflix"></div>
+<div class="field"><label>Amount</label><input id="subAmount" inputmode="decimal" placeholder="0.00 €"></div>
+<div class="field"><label>Category</label><select id="subCategory"><option>Streaming</option><option>Software</option><option>Utilities</option><option>Fitness</option><option>News</option><option>Other</option></select></div>
+<div class="field"><label>Billing day of month (1-31)</label><input id="subDay" inputmode="numeric" placeholder="e.g. 15"></div>
+<button class="save" onclick="saveSubscription()">Save Subscription</button>
+<button class="cancel" onclick="closeSubModal()">Cancel</button>
+</div></div>
+
+<div class="modal" id="histModal">
+<div class="sheet">
+<h2 id="histTitle">Payment History</h2>
+<div id="histList"></div>
+<button class="cancel" onclick="closeHistModal()">Close</button>
+</div></div>
+
+<div class="modal" id="settingsModal">
+<div class="sheet">
+<h2>Settings</h2>
+<div class="field"><label>Monthly Budget (expenses + subscriptions combined)</label><input id="budgetInput" inputmode="decimal" placeholder="e.g. 800"></div>
+<button class="save" onclick="saveBudgetSetting()">Save Budget</button>
+<div class="field" style="margin-top:26px"><label>Backup &amp; Restore</label>
+<button class="fileBtn" onclick="exportData()">⬇ Export all data (.json)</button>
+<label class="fileBtn" style="margin-top:10px;cursor:pointer;display:block">⬆ Import data (.json)<input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)"></label>
+</div>
+<button class="cancel" onclick="closeSettingsModal()">Close</button>
+</div></div>
+
+<script>
+let expenses=JSON.parse(localStorage.getItem("expenses")||"[]");
+let subscriptions=JSON.parse(localStorage.getItem("subscriptions")||"[]");
+let activeTab="expenses";
+let filter="month";
+let statusFilter="all";
+let histSubId=null;
+let editingExpenseId=null;
+let editingSubId=null;
+
+const dateFilters=[["day","Today"],["week","This Week"],["month","This Month"],["all","All"]];
+const statusFilters=[["all","All"],["paid","Paid"],["unpaid","Unpaid"]];
+const icons={"Food":"🍔","Housing":"🏠","Car":"🚗","Entertainment":"🎮","Shopping":"🛍️","Bills":"📄","Other":"💶"};
+const subIcons={"Streaming":"🎬","Software":"💻","Utilities":"📶","Fitness":"🏋️","News":"📰","Other":"💶"};
+
+function euro(n){return new Intl.NumberFormat("en-US",{style:"currency",currency:"EUR"}).format(n)}
+function escapeHtml(s){return s.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+function startOfWeek(d){let x=new Date(d),day=x.getDay();let diff=(day+6)%7;x.setDate(x.getDate()-diff);x.setHours(0,0,0,0);return x}
+function sameMonth(d1,d2){return d1.getFullYear()===d2.getFullYear() && d1.getMonth()===d2.getMonth()}
+function daysInMonth(y,m){return new Date(y,m+1,0).getDate()}
+
+/* ---------- TABS ---------- */
+function switchTab(t){
+  activeTab=t;
+  document.getElementById("page-expenses").classList.toggle("active",t==="expenses");
+  document.getElementById("page-subs").classList.toggle("active",t==="subs");
+  document.getElementById("tab-expenses").classList.toggle("active",t==="expenses");
+  document.getElementById("tab-subs").classList.toggle("active",t==="subs");
+}
+
+/* ---------- OVERVIEW / BUDGET ---------- */
+function computeOverview(){
+  const now=new Date();
+  const expThisMonth=expenses.filter(e=>sameMonth(new Date(e.date),now)).reduce((s,e)=>s+e.amount,0);
+  const subsMonthly=subscriptions.reduce((s,x)=>s+x.amount,0);
+  const combined=expThisMonth+subsMonthly;
+  document.getElementById("ovExpenses").textContent=euro(expThisMonth);
+  document.getElementById("ovSubs").textContent=euro(subsMonthly);
+  document.getElementById("ovCombined").textContent=euro(combined);
+
+  const budget=parseFloat(localStorage.getItem("budget")||"0");
+  const wrap=document.getElementById("budgetWrap");
+  if(budget>0){
+    wrap.style.display="block";
+    const ratio=combined/budget;
+    const pct=Math.min(100,ratio*100);
+    const fill=document.getElementById("meterFill");
+    fill.style.width=pct+"%";
+    fill.style.background = ratio>=1 ? "#d03b3b" : ratio>=0.8 ? "#fab219" : "#0ca30c";
+    document.getElementById("budgetSpentText").textContent=`${euro(combined)} of ${euro(budget)}`;
+    document.getElementById("budgetPctText").textContent=`${Math.round(ratio*100)}%`;
+  }else{
+    wrap.style.display="none";
+  }
+}
+
+/* ---------- EXPENSES ---------- */
+function visible(e){
+  let d=new Date(e.date),now=new Date();
+  let inRange = filter==="all" ? true
+    : filter==="day" ? d.toDateString()===now.toDateString()
+    : filter==="week" ? d>=startOfWeek(now)
+    : sameMonth(d,now);
+  if(!inRange) return false;
+  if(statusFilter==="paid") return !!e.paid;
+  if(statusFilter==="unpaid") return !e.paid;
+  return true;
+}
+
+function renderFilters(){
+  document.getElementById("filters").innerHTML=dateFilters.map(([k,t])=>
+    `<button class="filter ${k===filter?"active":""}" onclick="setFilter('${k}')">${t}</button>`).join("");
+  document.getElementById("statusFilters").innerHTML=statusFilters.map(([k,t])=>
+    `<button class="filter ${k===statusFilter?"active":""}" onclick="setStatusFilter('${k}')">${t}</button>`).join("");
+}
+
+function renderExpenses(){
+  renderFilters();
+  let list=expenses.filter(visible).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  let total=list.reduce((s,e)=>s+e.amount,0);
+  let paid=list.filter(e=>e.paid).reduce((s,e)=>s+e.amount,0);
+  let unpaid=total-paid;
+  document.getElementById("total").textContent=euro(total);
+  document.getElementById("paidTotal").textContent=euro(paid);
+  document.getElementById("unpaidTotal").textContent=euro(unpaid);
+  document.getElementById("periodLabel").textContent=dateFilters.find(x=>x[0]===filter)[1];
+  document.getElementById("list").innerHTML=list.length?list.map(e=>`
+    <div class="row">
+      <div class="ico">${icons[e.category]||"💶"}</div>
+      <div class="info" onclick="openExpenseModal('${e.id}')">
+        <div class="cat">${e.category}</div>
+        ${e.note?`<div class="note">${escapeHtml(e.note)}</div>`:""}
+        <div class="date">${new Date(e.date).toLocaleDateString("en-GB")}</div>
+      </div>
+      <div class="right">
+        <div class="amount">${euro(e.amount)}</div>
+        <div class="rowActions">
+          <div class="toggle ${e.paid?"on":""}" onclick="togglePaid('${e.id}')"><div class="knob"></div></div>
+          <button class="delete" onclick="removeExpense('${e.id}')">Delete</button>
+        </div>
+      </div>
+    </div>`).join("") : `<div class="empty">No expenses yet.<br>Tap + to add your first one.</div>`;
+
+  renderCategoryBreakdown(list);
+  renderTrend();
+  computeOverview();
+}
+
+function renderCategoryBreakdown(list){
+  const totals={};
+  list.forEach(e=>{ totals[e.category]=(totals[e.category]||0)+e.amount; });
+  const entries=Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+  const container=document.getElementById("catBreakdown");
+  if(!entries.length){ container.innerHTML=`<div class="empty">No data for this view yet.</div>`; return; }
+  const max=entries[0][1];
+  const grand=entries.reduce((s,[,v])=>s+v,0);
+  container.innerHTML=entries.map(([cat,val])=>{
+    const pct=max?(val/max*100):0;
+    const share=grand?Math.round(val/grand*100):0;
+    return `<div class="catRow"><div class="catLabel">${icons[cat]||"💶"} ${cat}</div><div class="catBarTrack"><div class="catBarFill" style="width:${pct}%"></div></div><div class="catValue">${euro(val)} · ${share}%</div></div>`;
+  }).join("");
+}
+
+function renderTrend(){
+  const now=new Date();
+  const months=[];
+  for(let i=5;i>=0;i--){ months.push(new Date(now.getFullYear(), now.getMonth()-i, 1)); }
+  const totals=months.map(m=>expenses.filter(e=>sameMonth(new Date(e.date),m)).reduce((s,e)=>s+e.amount,0));
+  const max=Math.max(...totals,1);
+  const container=document.getElementById("trendChart");
+  container.innerHTML=months.map((m,i)=>{
+    const isCurrent=i===months.length-1;
+    const h=totals[i]>0?Math.max(4,Math.round(totals[i]/max*100)):2;
+    const monthLabel=m.toLocaleDateString("en-GB",{month:"short"});
+    return `<div class="trendCol">
+      <div class="trendVal ${isCurrent?"show":""}">${euro(totals[i])}</div>
+      <div class="trendBarWrap"><div class="trendBar ${isCurrent?"current":""}" style="height:${h}%"></div></div>
+      <div class="trendMonth">${monthLabel}</div>
+    </div>`;
+  }).join("");
+}
+
+function setFilter(x){filter=x;renderExpenses()}
+function setStatusFilter(x){statusFilter=x;renderExpenses()}
+
+function openExpenseModal(id){
+  editingExpenseId=id||null;
+  const title=document.getElementById("expenseModalTitle");
+  if(editingExpenseId){
+    const e=expenses.find(x=>x.id===editingExpenseId);
+    if(!e) return;
+    title.textContent="Edit Expense";
+    document.getElementById("amount").value=e.amount;
+    document.getElementById("category").value=e.category;
+    document.getElementById("note").value=e.note||"";
+    document.getElementById("paidStatus").value=e.paid?"1":"0";
+  }else{
+    title.textContent="New Expense";
+  }
+  document.getElementById("modal").classList.add("show");
+  document.getElementById("amount").focus();
+}
+function closeExpenseModal(){
+  document.getElementById("modal").classList.remove("show");
+  document.getElementById("amount").value="";
+  document.getElementById("note").value="";
+  document.getElementById("paidStatus").value="0";
+  document.getElementById("category").selectedIndex=0;
+  editingExpenseId=null;
+}
+function saveExpense(){
+  let a=parseFloat(document.getElementById("amount").value.replace(",", "."));
+  if(!a||a<=0){alert("Please enter a valid amount.");return}
+  const category=document.getElementById("category").value;
+  const note=document.getElementById("note").value.trim();
+  const paid=document.getElementById("paidStatus").value==="1";
+  if(editingExpenseId){
+    const e=expenses.find(x=>x.id===editingExpenseId);
+    if(e){ e.amount=a; e.category=category; e.note=note; e.paid=paid; }
+  }else{
+    expenses.push({id:crypto.randomUUID(),amount:a,category,note,paid,date:new Date().toISOString()});
+  }
+  localStorage.setItem("expenses",JSON.stringify(expenses));
+  closeExpenseModal();
+  renderExpenses();
+}
+function togglePaid(id){
+  let e=expenses.find(x=>x.id===id);
+  if(!e)return;
+  e.paid=!e.paid;
+  localStorage.setItem("expenses",JSON.stringify(expenses));
+  renderExpenses();
+}
+function removeExpense(id){
+  if(confirm("Delete this expense?")){
+    expenses=expenses.filter(e=>e.id!==id);
+    localStorage.setItem("expenses",JSON.stringify(expenses));
+    renderExpenses();
+  }
+}
+
+/* ---------- SUBSCRIPTIONS ---------- */
+function subInfo(sub){
+  const now=new Date();
+  const history=sub.history||[];
+  const paidThisMonth=history.some(d=>sameMonth(new Date(d),now));
+  let dueDate,status;
+  if(paidThisMonth){
+    const y=now.getMonth()===11?now.getFullYear()+1:now.getFullYear();
+    const m=(now.getMonth()+1)%12;
+    const day=Math.min(sub.billingDay,daysInMonth(y,m));
+    dueDate=new Date(y,m,day);
+    status="paid";
+  }else{
+    const day=Math.min(sub.billingDay,daysInMonth(now.getFullYear(),now.getMonth()));
+    dueDate=new Date(now.getFullYear(),now.getMonth(),day);
+    const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    const diffDays=Math.round((dueDate-today)/86400000);
+    status = diffDays<0 ? "overdue" : diffDays<=3 ? "soon" : "upcoming";
+  }
+  return {dueDate,status,paidThisMonth,lastPaid:history.length?history.slice().sort().at(-1):null};
+}
+
+function renderRenewalBanner(){
+  const infos=subscriptions.map(s=>({s,info:subInfo(s)}));
+  const overdue=infos.filter(x=>x.info.status==="overdue");
+  const soon=infos.filter(x=>x.info.status==="soon");
+  const el=document.getElementById("renewalBanner");
+  if(!overdue.length && !soon.length){ el.style.display="none"; el.innerHTML=""; return; }
+  el.style.display="block";
+  el.className="banner"+(overdue.length?" overdue":"");
+  const parts=[];
+  if(overdue.length) parts.push(`${overdue.length} overdue: ${overdue.map(x=>x.s.name).join(", ")}`);
+  if(soon.length) parts.push(`${soon.length} due soon: ${soon.map(x=>x.s.name).join(", ")}`);
+  el.textContent="⚠ "+parts.join(" · ");
+}
+
+function renderSubscriptions(){
+  const list=subscriptions.slice().sort((a,b)=>a.billingDay-b.billingDay);
+  const monthlyTotal=subscriptions.reduce((s,x)=>s+x.amount,0);
+  const paidCount=subscriptions.filter(s=>subInfo(s).paidThisMonth).length;
+  document.getElementById("subTotal").textContent=euro(monthlyTotal);
+  document.getElementById("subPaidCount").textContent=paidCount;
+  document.getElementById("subUnpaidCount").textContent=subscriptions.length-paidCount;
+
+  const statusLabel={paid:"Paid",soon:"Due soon",overdue:"Overdue",upcoming:"Upcoming"};
+
+  document.getElementById("subList").innerHTML=list.length?list.map(s=>{
+    const info=subInfo(s);
+    return `
+    <div class="row">
+      <div class="ico">${subIcons[s.category]||"🔁"}</div>
+      <div class="info" onclick="openSubModal('${s.id}')">
+        <div class="cat">${escapeHtml(s.name)}</div>
+        <div class="note">${s.category} · billed on day ${s.billingDay}</div>
+        <div class="date">Next: ${info.dueDate.toLocaleDateString("en-GB")}${info.lastPaid?` · Last paid: ${new Date(info.lastPaid).toLocaleDateString("en-GB")}`:""}</div>
+      </div>
+      <div class="right">
+        <div class="amount">${euro(s.amount)}</div>
+        <span class="badge ${info.status}">${statusLabel[info.status]}</span>
+        <div class="rowActions">
+          <div class="toggle ${info.paidThisMonth?"on":""}" onclick="toggleSubPaid('${s.id}')"><div class="knob"></div></div>
+          <button class="link" onclick="openHistModal('${s.id}')">History</button>
+          <button class="delete" onclick="removeSubscription('${s.id}')">Delete</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("") : `<div class="empty">No subscriptions yet.<br>Tap + to add one.</div>`;
+
+  renderRenewalBanner();
+  computeOverview();
+}
+
+function openSubModal(id){
+  editingSubId=id||null;
+  const title=document.getElementById("subModalTitle");
+  if(editingSubId){
+    const s=subscriptions.find(x=>x.id===editingSubId);
+    if(!s) return;
+    title.textContent="Edit Subscription";
+    document.getElementById("subName").value=s.name;
+    document.getElementById("subAmount").value=s.amount;
+    document.getElementById("subCategory").value=s.category;
+    document.getElementById("subDay").value=s.billingDay;
+  }else{
+    title.textContent="New Subscription";
+  }
+  document.getElementById("subModal").classList.add("show");
+  document.getElementById("subName").focus();
+}
+function closeSubModal(){
+  document.getElementById("subModal").classList.remove("show");
+  document.getElementById("subName").value="";
+  document.getElementById("subAmount").value="";
+  document.getElementById("subDay").value="";
+  document.getElementById("subCategory").selectedIndex=0;
+  editingSubId=null;
+}
+function saveSubscription(){
+  let name=document.getElementById("subName").value.trim();
+  let a=parseFloat(document.getElementById("subAmount").value.replace(",", "."));
+  let day=parseInt(document.getElementById("subDay").value,10);
+  const category=document.getElementById("subCategory").value;
+  if(!name){alert("Please enter a name.");return}
+  if(!a||a<=0){alert("Please enter a valid amount.");return}
+  if(!day||day<1||day>31){alert("Please enter a valid billing day (1-31).");return}
+  if(editingSubId){
+    const s=subscriptions.find(x=>x.id===editingSubId);
+    if(s){ s.name=name; s.amount=a; s.category=category; s.billingDay=day; }
+  }else{
+    subscriptions.push({id:crypto.randomUUID(),name,amount:a,category,billingDay:day,history:[]});
+  }
+  localStorage.setItem("subscriptions",JSON.stringify(subscriptions));
+  closeSubModal();
+  renderSubscriptions();
+}
+function toggleSubPaid(id){
+  let s=subscriptions.find(x=>x.id===id);
+  if(!s)return;
+  const now=new Date();
+  if(!s.history) s.history=[];
+  const idx=s.history.findIndex(d=>sameMonth(new Date(d),now));
+  if(idx>=0){ s.history.splice(idx,1) } else { s.history.push(new Date().toISOString()) }
+  localStorage.setItem("subscriptions",JSON.stringify(subscriptions));
+  renderSubscriptions();
+}
+function removeSubscription(id){
+  if(confirm("Delete this subscription?")){
+    subscriptions=subscriptions.filter(s=>s.id!==id);
+    localStorage.setItem("subscriptions",JSON.stringify(subscriptions));
+    renderSubscriptions();
+  }
+}
+
+/* ---------- HISTORY MODAL ---------- */
+function openHistModal(id){
+  histSubId=id;
+  const s=subscriptions.find(x=>x.id===id);
+  if(!s)return;
+  document.getElementById("histTitle").textContent=`${s.name} — Payment History`;
+  renderHistList();
+  document.getElementById("histModal").classList.add("show");
+}
+function renderHistList(){
+  const s=subscriptions.find(x=>x.id===histSubId);
+  if(!s)return;
+  const hist=(s.history||[]).slice().sort((a,b)=>new Date(b)-new Date(a));
+  document.getElementById("histList").innerHTML=hist.length?hist.map(d=>`
+    <div class="histRow"><span>${new Date(d).toLocaleDateString("en-GB")}</span><button class="delete" onclick="removeHistEntry('${d}')">Remove</button></div>
+  `).join(""):`<div class="empty">No payments logged yet.</div>`;
+}
+function removeHistEntry(d){
+  const s=subscriptions.find(x=>x.id===histSubId);
+  if(!s)return;
+  s.history=(s.history||[]).filter(x=>x!==d);
+  localStorage.setItem("subscriptions",JSON.stringify(subscriptions));
+  renderHistList();
+  renderSubscriptions();
+}
+function closeHistModal(){
+  document.getElementById("histModal").classList.remove("show");
+  histSubId=null;
+}
+
+/* ---------- SETTINGS: BUDGET + BACKUP/RESTORE ---------- */
+function openSettingsModal(){
+  document.getElementById("budgetInput").value=localStorage.getItem("budget")||"";
+  document.getElementById("settingsModal").classList.add("show");
+}
+function closeSettingsModal(){
+  document.getElementById("settingsModal").classList.remove("show");
+}
+function saveBudgetSetting(){
+  let b=parseFloat(document.getElementById("budgetInput").value.replace(",", "."))||0;
+  localStorage.setItem("budget",b);
+  computeOverview();
+  closeSettingsModal();
+}
+function exportData(){
+  const data={
+    expenses,
+    subscriptions,
+    budget: localStorage.getItem("budget")||"0",
+    exportedAt: new Date().toISOString()
+  };
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=`expenses-backup-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function importData(event){
+  const file=event.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!Array.isArray(data.expenses) || !Array.isArray(data.subscriptions)){
+        alert("This file doesn't look like a valid backup.");
+        event.target.value="";
+        return;
+      }
+      if(!confirm("This will replace all current expenses and subscriptions with the imported file. Continue?")){
+        event.target.value="";
+        return;
+      }
+      expenses=data.expenses;
+      subscriptions=data.subscriptions;
+      localStorage.setItem("expenses",JSON.stringify(expenses));
+      localStorage.setItem("subscriptions",JSON.stringify(subscriptions));
+      if(data.budget!==undefined) localStorage.setItem("budget",data.budget);
+      renderExpenses();
+      renderSubscriptions();
+      closeSettingsModal();
+      alert("Import complete.");
+    }catch(err){
+      alert("Could not read this file. Make sure it's a valid backup JSON exported from this app.");
+    }
+    event.target.value="";
+  };
+  reader.readAsText(file);
+}
+
+renderExpenses();
+renderSubscriptions();
+</script>
+</body>
+</html>
